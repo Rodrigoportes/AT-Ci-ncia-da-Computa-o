@@ -1,0 +1,27 @@
+# Arquivos temporários do Python
+__pycache__/
+*.pyc
+
+# Ambientes virtuais
+.venv/
+venv/
+
+# Bancos de dados gerados
+*.sqlite
+*.sqlite3
+
+# Dados gerados da primeira questão
+/primeira_questao/historico.txt
+/primeira_questao/consultas.txt
+
+# Dados gerados da segunda questão
+/segunda_questao/rede_A.txt
+/segunda_questao/rede_B.txt
+/segunda_questao/rede_C.txt
+
+# Resultados gerados automaticamente
+/primeira_questao/resultados/
+/primeira_questao/resultados_finais/
+/segunda_questao/resultados/
+/segunda_questao/resultados_finais/
+/segunda_questao/resultados_revisados/
