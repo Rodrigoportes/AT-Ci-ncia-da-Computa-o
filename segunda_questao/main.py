@@ -6,68 +6,65 @@ from experimentos import executar_experimento, salvar_metricas
 
 # Apresenta os resultados financeiros, a conectividade
 # e as métricas de desempenho.
-def exibir_resultados(metricas):
+def exibir_resultados(metricas, caminho_selecionadas, uf):
 
-    print("\n--- RESULTADOS ---")
+    print("\n=== CONECTA BRASIL ===\n")
 
-    print("Municípios:", metricas["municipios"])
+    print("Municípios analisados:", metricas["municipios"])
     print("Conexões disponíveis:", metricas["conexoes_disponiveis"])
-    print("Conexões selecionadas:", metricas["conexoes_selecionadas"])
-    print("Conexões descartadas:", metricas["conexoes_descartadas"])
 
-    print("Custo original:", metricas["custo_original"])
-    print("Custo total:", metricas["custo_total"])
-
-    if metricas["rede_conectada"]:
-
-        print("Economia:", metricas["economia"])
-
+    # Evita imprimir milhares de conexões no terminal.
+    if metricas["municipios"] <= 100:
+        exibir_conexoes(caminho_selecionadas)
+    else:
+        print("\nConexões selecionadas:")
         print(
-            f"Economia percentual: "
-            f"{metricas['economia_percentual']:.2f}%"
+            "(Listagem omitida para redes com mais de 100 municípios; "
+            "consulte o arquivo selecionadas.txt)"
         )
 
-    else:
+    print("\n----------------------------\n")
 
-        print("Economia: não se aplica")
-        print("Economia percentual: não se aplica")
+    print("Total de conexões:", metricas["conexoes_selecionadas"])
+    print("Custo total:", metricas["custo_total"])
 
-    print("Grupos conectados:", metricas["grupos"])
+    print("\nCusto de todas as conexões:", metricas["custo_original"])
 
     if metricas["rede_conectada"]:
-        print("Situação: REDE COMPLETAMENTE CONECTADA")
+        percentual = f"{metricas['economia_percentual']:.2f}".replace(".", ",")
+        print("Economia obtida:", metricas["economia"])
+        print(f"Economia percentual: {percentual}%")
+        print("\nSituação: REDE COMPLETAMENTE CONECTADA")
     else:
-        print("Situação: REDE DESCONECTADA")
+        print("Economia obtida: não se aplica")
+        print("Economia percentual: não se aplica")
+        print("\nSituação: PROJETO INVIÁVEL (REDE DESCONECTADA)")
         print("Não é possível conectar todos os municípios.")
+        print("Grupos independentes:", metricas["grupos"])
+        exibir_grupos(uf, metricas["municipios"])
 
-    print(
-        f"Tempo total: "
-        f"{metricas['tempo_total_segundos']:.6f} segundos"
-    )
-
-    print(
-        f"Tempo do algoritmo: "
-        f"{metricas['tempo_algoritmo_segundos']:.6f} segundos"
-    )
+    print("\n--- DESEMPENHO ---")
+    print(f"Tempo total: {metricas['tempo_total_segundos']:.6f} segundos")
+    print(f"Tempo do algoritmo: {metricas['tempo_algoritmo_segundos']:.6f} segundos")
 
     memoria = metricas["memoria_pico_bytes"]
-
-    print("Memória de pico:", memoria, "bytes")
-    print(f"Memória de pico: {memoria / 1024**2:.3f} MiB")
-
+    print(f"Memória de pico: {memoria} bytes ({memoria / 1024**2:.3f} MiB)")
 
 # Exibe as conexões selecionadas em redes pequenas.
 def exibir_conexoes(caminho):
 
-    print("\n--- CONEXÕES SELECIONADAS ---")
+    print("\nConexões selecionadas:")
 
     with open(caminho, "r", encoding="utf-8") as arquivo:
+        linhas = [linha.strip() for linha in arquivo if linha.strip()]
 
-        for linha in arquivo:
+    if not linhas:
+        print("(Nenhuma conexão necessária)")
+        return
 
-            origem, destino, custo = linha.split()
-
-            print(f"{origem} - {destino} | Custo: {custo}")
+    for linha in linhas:
+        origem, destino, custo = linha.split()
+        print(f"{origem} - {destino} | Custo: {custo}")
 
 
 # Agrupa os municípios que possuem a mesma raiz
@@ -77,7 +74,6 @@ def exibir_grupos(uf, municipios):
     grupos = {}
 
     for municipio in range(1, municipios + 1):
-
         raiz = uf.encontrar(municipio)
 
         if raiz not in grupos:
@@ -85,10 +81,11 @@ def exibir_grupos(uf, municipios):
 
         grupos[raiz].append(municipio)
 
-    print("\n--- GRUPOS CONECTADOS ---")
+    print("\nGrupos de municípios isolados:")
 
     for numero, grupo in enumerate(grupos.values(), start=1):
-        print(f"Grupo {numero}:", grupo)
+        lista_formatada = ", ".join(map(str, grupo))
+        print(f"Grupo {numero}: {lista_formatada}")
 
 
 # Permite consultar se dois municípios pertencem
@@ -178,34 +175,20 @@ def main():
 
             pasta_rede = pasta / nome
             pasta_rede.mkdir(parents=True, exist_ok=True)
-         
-            saida = pasta_rede / "selecionadas.txt"
 
+            saida = pasta_rede / "selecionadas.txt"
 
             metricas, uf = executar_experimento(rede, saida)
 
             resultados.append(metricas)
 
-            exibir_resultados(metricas)
-
-            # Evita imprimir milhares de conexões no terminal.
-            if metricas["municipios"] <= 100:
-                exibir_conexoes(saida)
+            exibir_resultados(metricas, saida, uf)
 
             print("\nConexões salvas em:", saida)
-            print(
-                "Histórico salvo em:",
-                pasta_rede / "historico.txt"
-        )
-
-            if not metricas["rede_conectada"]:
-                exibir_grupos(uf, metricas["municipios"])
+            print("Histórico salvo em:", pasta_rede / "historico.txt")
 
             if args.consultar:
-
-                consultar_conectividade(
-                    uf, metricas["municipios"]
-                )
+                consultar_conectividade(uf, metricas["municipios"])
 
         salvar_metricas(
             pasta / "metricas.csv",
